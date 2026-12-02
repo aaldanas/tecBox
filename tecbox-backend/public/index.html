@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es" data-tema="dia" data-texto="1" data-rol="invitado">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EDF0F5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TECbox</title>
+<!--
+  TECbox - App web (complementaria a los botones físicos y a la automatización)
+  4 pantallas: Inicio, Actividad, Rutinas, Perfil. Cada rol ve solo lo que le toca.
+  Archivos: index.html (estructura), app.css (estilo), escena.js (habitación animada), app.js (lógica).
+  Sin dependencias externas: funciona aunque la red de la demo no tenga internet.
+-->
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<main class="contenido">
+
+  <!-- =========================== INICIO =========================== -->
+  <section class="pantalla" id="pInicio" aria-labelledby="saludo">
+    <header class="cabecera">
+      <div>
+        <h1 id="saludo">Hola</h1>
+        <p><span class="senal" id="senal"></span><span id="textoConexion">Conectando…</span></p>
+      </div>
+      <button class="avatar" id="btnAvatar" type="button" aria-label="Perfil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      </button>
+    </header>
+
+    <nav class="chips" id="chips" role="tablist" aria-label="Habitaciones"></nav>
+
+    <figure class="cuarto" id="cuarto">
+      <svg id="escena" viewBox="0 0 350 312" role="img" aria-labelledby="descEscena"></svg>
+      <figcaption class="sr" id="descEscena"></figcaption>
+      <div class="pastillas" aria-hidden="true">
+        <span class="pastilla" id="pTemp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg><span>—</span></span>
+        <span class="pastilla" id="pLuz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>—</span></span>
+        <span class="pastilla" id="pPres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M7 21v-6a5 5 0 0 1 10 0v6"/></svg><span>—</span></span>
+      </div>
+    </figure>
+
+    <div class="aviso requiere-miembro" id="aviso" role="alert" hidden>
+      <span id="textoAviso"></span>
+      <button type="button" id="btnSigo">Sigo aquí</button>
+    </div>
+
+    <div>
+      <div class="aparatos" id="aparatos"></div>
+      <div class="fila-volver" id="filaVolver"></div>
+      <p class="mensaje error" id="errorOrden" role="alert"></p>
+    </div>
+
+    <p class="nota solo-invitado"><button type="button" id="btnEntrarNota">Entra</button> para controlar desde aquí</p>
+
+    <div class="requiere-miembro">
+      <button class="boton-grande" id="btnCasa" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>
+        Apagar toda la casa
+      </button>
+      <p class="mensaje" id="mensajeCasa" role="status"></p>
+    </div>
+  </section>
+
+  <!-- =========================== ACTIVIDAD =========================== -->
+  <section class="pantalla" id="pActividad" aria-labelledby="tActividad" hidden>
+    <h1 id="tActividad">Actividad</h1>
+
+    <div class="tarjeta energia-total">
+      <p class="suave">Energía de hoy en casa</p>
+      <p class="grande" id="eCasa">—</p>
+      <p class="suave" id="eCosto"></p>
+      <div class="barras" id="eBarras"></div>
+    </div>
+
+    <div class="tarjeta grafica">
+      <h2>Temperatura</h2>
+      <p class="suave" id="tituloGrafica"></p>
+      <svg id="grafica" viewBox="0 0 360 180" role="img" aria-labelledby="resumenGrafica"></svg>
+      <p class="sr" id="resumenGrafica"></p>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Lo último</h2>
+      <ul class="lista" id="bitacora" style="margin-top:8px"><li class="vacio">Cargando…</li></ul>
+    </div>
+  </section>
+
+  <!-- =========================== RUTINAS =========================== -->
+  <section class="pantalla" id="pRutinas" aria-labelledby="tRutinas" hidden>
+    <header class="cabecera">
+      <h1 id="tRutinas">Rutinas</h1>
+      <button class="primario" id="btnNuevaRutina" type="button">+ Nueva</button>
+    </header>
+    <ul class="lista tarjeta" id="listaRutinas"></ul>
+    <p class="mensaje" id="mensajeRutinas" role="status"></p>
+  </section>
+
+  <!-- =========================== PERFIL =========================== -->
+  <section class="pantalla" id="pPerfil" aria-labelledby="tPerfil" hidden>
+    <h1 id="tPerfil">Perfil</h1>
+
+    <div class="tarjeta perfil">
+      <span class="avatar" id="perfilInicial" aria-hidden="true">?</span>
+      <div class="quien"><b id="perfilNombre">Invitado</b><span class="suave" id="perfilRol">Solo puedes ver</span></div>
+      <button class="primario" id="btnSesion" type="button">Entrar</button>
+    </div>
+
+    <div class="tarjeta">
+      <div class="ajuste-fila">
+        <h2>Tema</h2>
+        <div class="segmentado" id="segTema" role="group" aria-label="Tema">
+          <button type="button" data-valor="auto">Automático</button>
+          <button type="button" data-valor="dia">Día</button>
+          <button type="button" data-valor="noche">Noche</button>
+        </div>
+      </div>
+      <div class="ajuste-fila">
+        <h2>Tamaño de letra</h2>
+        <div class="segmentado" id="segTexto" role="group" aria-label="Tamaño de letra">
+          <button type="button" data-valor="1">Normal</button>
+          <button type="button" data-valor="2">Grande</button>
+          <button type="button" data-valor="3">Muy grande</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tarjeta requiere-miembro">
+      <h2 id="tituloSensores">Sensores</h2>
+      <ul class="lista" id="sensores" style="margin-top:8px"></ul>
+    </div>
+
+    <div class="tarjeta requiere-admin">
+      <details>
+        <summary id="tituloAjustes">Automatización</summary>
+        <form id="formConfig" novalidate>
+          <label for="cTemp">Ventilador desde (°C)<input type="number" id="cTemp" step="0.5" min="15" max="45" inputmode="decimal"></label>
+          <label for="cLuz">Luz si baja de (0 a 1023)<input type="number" id="cLuz" step="1" min="0" max="1023" inputmode="numeric"></label>
+          <label for="cMin">Apagar si no hay nadie (min)<input type="number" id="cMin" step="1" min="1" max="120" inputmode="numeric"></label>
+          <button class="primario" id="btnGuardar" type="submit">Guardar</button>
+          <p class="mensaje" id="mensajeConfig" role="status"></p>
+        </form>
+      </details>
+    </div>
+
+    <div class="tarjeta requiere-admin">
+      <details>
+        <summary>Personas</summary>
+        <ul class="lista" id="listaUsuarios" style="margin-top:8px"></ul>
+        <form id="formUsuario" novalidate>
+          <h2>Agregar persona</h2>
+          <label for="uNombre">Nombre<input id="uNombre" maxlength="100"></label>
+          <div class="dos">
+            <label for="uRol">Permisos<select id="uRol">
+              <option value="miembro">Miembro</option>
+              <option value="invitado">Invitado</option>
+              <option value="admin">Administrador</option>
+            </select></label>
+            <label for="uPin">PIN<input id="uPin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          </div>
+          <button class="primario" type="submit">Agregar</button>
+        </form>
+        <form id="formPin" novalidate style="margin-top:18px">
+          <h2>Cambiar PIN</h2>
+          <div class="dos">
+            <label for="pUsuario">Persona<select id="pUsuario"></select></label>
+            <label for="pNuevo">PIN nuevo<input id="pNuevo" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          </div>
+          <button class="secundario" type="submit">Cambiar PIN</button>
+        </form>
+        <p class="mensaje" id="mensajeUsuarios" role="status"></p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<!-- =========================== BARRA INFERIOR =========================== -->
+<nav class="barra-inferior" aria-label="Secciones">
+  <ul>
+    <li><a href="#inicio" data-tab="inicio"><span class="icono-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</a></li>
+    <li class="requiere-miembro"><a href="#actividad" data-tab="actividad"><span class="icono-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Actividad</a></li>
+    <li class="requiere-admin"><a href="#rutinas" data-tab="rutinas"><span class="icono-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Rutinas</a></li>
+    <li><a href="#perfil" data-tab="perfil"><span class="icono-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Perfil</a></li>
+  </ul>
+</nav>
+
+<!-- =========================== DIÁLOGOS =========================== -->
+<dialog id="dlgEntrar" aria-labelledby="tEntrar">
+  <form id="formEntrar" novalidate>
+    <h2 id="tEntrar">¿Quién eres?</h2>
+    <div class="personas" id="personas" role="group" aria-label="Personas de la casa"></div>
+    <label for="pin">PIN<input class="pin" id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <p class="mensaje error" id="mensajeEntrar" role="alert"></p>
+    <div class="botones">
+      <button class="secundario" id="btnCancelar" type="button">Cancelar</button>
+      <button class="primario" id="btnEntrar" type="submit">Entrar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgRutina" aria-labelledby="tRutina">
+  <form id="formRutina" novalidate>
+    <h2 id="tRutina">Nueva rutina</h2>
+    <label for="rNombre">Nombre<input id="rNombre" maxlength="60" placeholder="Apagar al dormir"></label>
+    <div class="dos">
+      <label for="rCuarto">Habitación<select id="rCuarto"></select></label>
+      <label for="rAparato">Aparato<select id="rAparato"></select></label>
+    </div>
+    <div class="dos">
+      <label for="rAccion">Acción<select id="rAccion"><option value="OFF">Apagar</option><option value="ON">Encender</option></select></label>
+      <label for="rHora">Hora<input id="rHora" type="time" value="23:00"></label>
+    </div>
+    <fieldset class="dias" id="rDias"><legend>Días</legend></fieldset>
+    <p class="mensaje error" id="mensajeRutina" role="alert"></p>
+    <div class="botones">
+      <button class="secundario" id="btnCancelarRutina" type="button">Cancelar</button>
+      <button class="primario" type="submit">Crear</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="sr" id="anuncio" aria-live="polite"></div>
+
+<script src="escena.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
