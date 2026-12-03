@@ -9,3 +9,6 @@ tecbox-backend/node_modules/
 Thumbs.db
 desktop.ini
 .vscode/
+
+#claude code
+CLAUDE.md

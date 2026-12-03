@@ -802,6 +802,64 @@ async function cargarDiagnostico() {
   } catch { /* se reintenta */ }
 }
 
+// --- Helpers de slider ---
+function sliderFill(input) {
+  const min = Number(input.min), max = Number(input.max), val = Number(input.value);
+  const pct = ((val - min) / (max - min)) * 100;
+  if (!input.classList.contains('slider-temp') && !input.classList.contains('slider-luz')) {
+    input.style.setProperty('--slider-pct', `${pct}%`);
+  }
+  // Para slider-luz: mueve el icono sol
+  if (input.id === 'cLuz') {
+    const wrap = input.closest('.campo-slider');
+    if (wrap) {
+      wrap.classList.toggle('sol-oscuro', pct < 30);
+      wrap.classList.toggle('sol-claro', pct >= 60);
+    }
+  }
+  // Para slider-temp: actualiza el color del thumb según calor
+  if (input.id === 'cTemp') {
+    const calor = pct > 60;
+    input.style.setProperty('--slider-fill', calor ? 'var(--rojo)' : 'var(--azul)');
+    input.style.backgroundImage = `linear-gradient(to right, ${calor ? 'var(--rojo)' : 'var(--azul)'} 0%, ${calor ? 'var(--rojo)' : 'var(--azul)'} ${pct}%, var(--tarjeta-2) ${pct}%, var(--tarjeta-2) 100%)`;
+  }
+}
+
+function actualizarSlider(id, valor) {
+  const input = $(`#${id}`);
+  if (!input) return;
+  input.value = valor;
+  sliderFill(input);
+}
+
+function sliderOutput(inputId, outputId, formato) {
+  const input = $(`#${inputId}`);
+  const out = $(`#${outputId}`);
+  if (!input || !out) return;
+  const actualizar = () => {
+    out.textContent = formato(Number(input.value));
+    sliderFill(input);
+  };
+  input.addEventListener('input', () => {
+    actualizar();
+    // Pulso solo al soltar
+  });
+  input.addEventListener('change', () => {
+    input.classList.remove('pulso');
+    void input.offsetWidth; // fuerza reflow para reiniciar la animación
+    input.classList.add('pulso');
+    setTimeout(() => input.classList.remove('pulso'), 400);
+  });
+  actualizar();
+}
+
+(function iniciarSliders() {
+  sliderOutput('cTemp', 'cTempVal', (v) => `${v.toFixed(1)} °C`);
+  sliderOutput('cLuz', 'cLuzVal', (v) => String(Math.round(v)));
+  sliderOutput('cMin', 'cMinVal', (v) => v >= 60 ? `${(v / 60).toFixed(1).replace('.0', '')} h` : `${Math.round(v)} min`);
+  sliderOutput('cMinVent', 'cMinVentVal', (v) => v >= 60 ? `${(v / 60).toFixed(1).replace('.0', '')} h` : `${Math.round(v)} min`);
+}());
+
 async function cargarConfig() {
   const id = app.actual;
   if (!id) return;
@@ -810,9 +868,14 @@ async function cargarConfig() {
     if (id !== app.actual) return;
     app.config = cfg;
     if (!$('#formConfig').contains(document.activeElement)) {
-      $('#cTemp').value = cfg.temp_max_c;
-      $('#cLuz').value = cfg.luz_min;
-      $('#cMin').value = cfg.minutos_sin_mov;
+      actualizarSlider('cTemp', cfg.temp_max_c);
+      actualizarSlider('cLuz', cfg.luz_min);
+      actualizarSlider('cMin', cfg.minutos_sin_mov);
+      actualizarSlider('cMinVent', cfg.minutos_sin_mov_vent ?? cfg.minutos_sin_mov);
+      // Forzar actualización de outputs
+      ['cTemp', 'cLuz', 'cMin', 'cMinVent'].forEach((id2) => {
+        $(`#${id2}`)?.dispatchEvent(new Event('input'));
+      });
     }
     if (app.datos) pintarEscena();
   } catch { /* se reintenta */ }
@@ -820,13 +883,12 @@ async function cargarConfig() {
 
 $('#formConfig').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const campos = [['#cTemp', 'temp_max_c'], ['#cLuz', 'luz_min'], ['#cMin', 'minutos_sin_mov']];
-  const cuerpo = {};
-  for (const [sel, clave] of campos) {
-    const texto = $(sel).value.trim();
-    if (texto === '' || !Number.isFinite(Number(texto))) { mensaje('#mensajeConfig', 'Llena los tres campos', true); $(sel).focus(); return; }
-    cuerpo[clave] = Number(texto);
-  }
+  const cuerpo = {
+    temp_max_c: Number($('#cTemp').value),
+    luz_min: Number($('#cLuz').value),
+    minutos_sin_mov: Number($('#cMin').value),
+    minutos_sin_mov_vent: Number($('#cMinVent').value),
+  };
   const boton = $('#btnGuardar');
   boton.disabled = true;
   try {

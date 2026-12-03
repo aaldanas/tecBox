@@ -157,6 +157,7 @@ async function leerConfig(idEstacion) {
     histeresis_c: Number(c.histeresis_c),
     luz_min: Number(c.luz_min),
     minutos_sin_mov: Number(c.minutos_sin_mov),
+    minutos_sin_mov_vent: Number(c.minutos_sin_mov_vent ?? c.minutos_sin_mov),
     actualizado_en: iso(c.actualizado_en),
   };
 }
@@ -414,6 +415,7 @@ const REGLAS_CONFIG = {
   histeresis_c: { min: 0.5, max: 5, entero: false },
   luz_min: { min: 0, max: 4095, entero: true },
   minutos_sin_mov: { min: 1, max: 120, entero: true },
+  minutos_sin_mov_vent: { min: 1, max: 120, entero: true },
 };
 
 app.put('/api/config', requiere('admin'), ah(async (req, res) => {
