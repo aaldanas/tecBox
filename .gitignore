@@ -1,0 +1,11 @@
+# Credenciales: nunca al repo
+firmware/tecbox/secrets.h
+tecbox-backend/.env
+
+# Dependencias de Node (se reinstalan con "npm install")
+tecbox-backend/node_modules/
+
+# Basura de Windows / editores
+Thumbs.db
+desktop.ini
+.vscode/
